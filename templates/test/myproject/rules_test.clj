@@ -15,6 +15,11 @@
 (deftest decisions-are-pure
   (is (empty? (rules/impure-decisions ["src"]))))
 
+;; Needs clj-kondo on the PATH. Add the project's own effect namespaces as
+;; a second argument, such as {'myproject.db :all}.
+(deftest decisions-call-no-effect
+  (is (empty? (rules/effect-calls ["src"]))))
+
 (deftest no-file-holds-a-key-value
   ;; add patterns for the project's own services as the second argument
   (is (empty? (rules/key-holders ["src" "test"]))))

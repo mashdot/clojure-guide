@@ -99,6 +99,8 @@ are checked mechanically and worth knowing before the first edit:
 - **Time is an argument.** Nothing that decides reads the clock; `now` or
   `today` is passed in.
 
-The checks match source text, so a local name that looks like an effect (a
-helper called `sh`) fails them: rename it rather than
-weaken the check.
+Two checks enforce it. One matches source text, so a local name that
+looks like an effect (a helper called `sh`) fails it: rename it rather than
+weaken the check. The other asks clj-kondo what each name resolves to,
+so an alias (`jio/file`) or `rand` passed as a value does not slip
+past.

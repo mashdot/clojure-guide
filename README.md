@@ -46,14 +46,21 @@ and point an existing one at it.
 | `(unmarked dirs)` | namespaces whose docstring does not start `Decision:` or `Effect:` |
 | `(misplaced root)` | for projects that keep the kinds in `src/decision/` and `src/effect/`: a namespace in the wrong one |
 | `(impure-decisions dirs)` | a Decision that requires an Effect, or touches the disk, network, environment, clock, chance or state |
+| `(effect-calls dirs)`, `(effect-calls dirs extra-vars)` | the same as `impure-decisions`, as clj-kondo resolves each call: through aliases, `rand` passed as a value, `@x`, `LocalDate/now` but not `LocalDate/parse`; a local named `sh` passes |
 | `(impure-files dirs)` | the same for files pure by contract that have no `ns` (a site's layouts) |
 | `(key-holders dirs)`, `(key-holders dirs extra-patterns)` | a secret's value in a file (Stripe, Resend, AWS, GitHub, Slack, PEM, and the project's own formats) |
 | `(swallowed-messages dirs)` | `(is (= a b "message"))`: the message closed inside `=` |
 
-The purity check reads source text against one pattern
-(`effects-on-the-world`), so it is fast and has no setup, and a local name
-that looks like an effect (a helper called `sh`) fails it. Rename the name;
-do not weaken the pattern.
+There are two purity checks, and a project runs both. `impure-decisions`
+reads source text against one pattern (`effects-on-the-world`): fast, no
+setup, and it sees forms clj-kondo cannot tell apart, such as
+`(java.util.Date.)`; a local name that looks like an effect (a helper
+called `sh`) fails it, so rename the name rather than weaken the pattern.
+`effect-calls` asks clj-kondo (which must be on the PATH) what each name
+resolves to, against `effect-vars`, `effect-classes` and `effect-methods`,
+so an aliased `jio/file` or a `rand` passed as a value cannot slip past.
+A project adds its own effect namespaces as the second argument, in the
+shape of `effect-vars`: `{'myproject.db :all}`.
 
 It runs on Babashka, which has its two libraries built in; `deps.edn` adds
 them for the JVM. `bb test` runs the checks' own tests and clj-kondo.

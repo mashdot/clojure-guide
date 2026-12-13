@@ -10,6 +10,8 @@
   code, which extra files must be pure and which key formats to look for
   are the caller's."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
+            [clojure.edn :as edn]
             [clojure.set :as set]
             [clojure.string :as str]
             [edamame.core :as e]))
@@ -27,6 +29,42 @@
   webhook keys, Resend, AWS access keys, GitHub tokens, Slack tokens and
   PEM private keys. A file names a key (STRIPE_KEY) and never holds one."
   #"\b(?:sk|rk)_(?:test|live)_[A-Za-z0-9]{8}|\bwhsec_[A-Za-z0-9]{8}|\bre_[A-Za-z0-9]{8}|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{36}|\bgithub_pat_[A-Za-z0-9_]{22}|\bxox[abpr]-[A-Za-z0-9-]{10}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
+
+(def effect-vars
+  "The vars a Decision may not use, by namespace, for `effect-calls`:
+  either a set of names, or :all for a namespace that is nothing but
+  effects, or {:all-but #{...}} for one whose few pure functions are
+  listed. Using a var counts whether it is called or passed as a value."
+  {'clojure.core          '#{slurp spit print println pr prn printf newline flush read-line time
+                             eval load load-file load-string require requiring-resolve intern alter-var-root create-ns
+                             rand rand-int rand-nth random-uuid random-sample shuffle
+                             atom volatile! swap! reset! swap-vals! reset-vals! vswap! vreset!
+                             add-watch remove-watch future future-call promise deliver delay force deref
+                             agent send send-off ref dosync alter commute ref-set}
+   'clojure.pprint        '#{pprint print-table}
+   'clojure.java.io       :all
+   'clojure.java.shell    :all
+   'clojure.core.async    :all
+   'babashka.process      :all
+   'babashka.http-client  :all
+   'org.httpkit.client    :all
+   'clj-http.client       :all
+   'next.jdbc             :all
+   'clojure.tools.logging :all
+   'taoensso.timbre       :all
+   'babashka.fs           {:all-but '#{path file file-name extension split-ext strip-ext parent
+                                       components normalize relativize unixify starts-with? ends-with?}}})
+
+(def effect-classes
+  "Java classes a Decision may not touch at all, for `effect-calls`."
+  #{"java.lang.System" "java.lang.Thread" "java.lang.Runtime" "java.lang.ProcessBuilder"
+    "java.time.Clock" "java.util.Random" "java.security.SecureRandom"
+    "java.nio.file.Files" "java.util.concurrent.Executors"})
+
+(def effect-methods
+  "Static methods a Decision may not call, as [class method]; a nil class
+  is any class (every `now`, from java.time and elsewhere, reads the clock)."
+  #{[nil "now"] ["java.util.UUID" "randomUUID"] ["java.lang.Math" "random"]})
 
 ;; ---------------------------------------------------------------------------
 ;; Reading
@@ -106,6 +144,58 @@
   [dirs]
   (for [f (files dirs) :let [hit (re-find effects-on-the-world (slurp f))] :when hit]
     (str f ": touches the world (" (if (string? hit) hit (first hit)) ")")))
+
+(defn- effect-var? [vars {:keys [to name]}]
+  (let [rule (get vars to)]
+    (cond (= :all rule)  true
+          (set? rule)    (contains? rule name)
+          (map? rule)    (not (contains? (:all-but rule) name))
+          :else          false)))
+
+(defn- effect-java? [{:keys [class method-name]}]
+  (or (contains? effect-classes class)
+      (contains? effect-methods [nil method-name])
+      (contains? effect-methods [class method-name])))
+
+(defn- kondo-analysis
+  "clj-kondo's analysis of `dirs`: every var used and every Java class
+  touched, resolved through aliases and refers. Needs clj-kondo on the
+  PATH."
+  [dirs]
+  (let [config "{:output {:format :edn} :analysis {:java-class-usages true}}"
+        {:keys [out err]} (try (process/shell {:out :string :err :string :continue true}
+                                              "clj-kondo" "--parallel" "--lint" (str/join ":" dirs) "--config" config)
+                               (catch java.io.IOException _
+                                 (throw (ex-info "effect-calls needs clj-kondo on the PATH (github.com/clj-kondo/clj-kondo)" {}))))]
+    (or (:analysis (edn/read-string out))
+        (throw (ex-info (str "clj-kondo gave no analysis: " err) {})))))
+
+(defn effect-calls
+  "Decisions under `dirs` that use an effect, as clj-kondo resolves it:
+  an effect var (`effect-vars`, plus the project's own in `extra`, in the
+  same shape), an effect class or a clock or chance method. Unlike
+  `impure-decisions` it follows aliases (`(:require [clojure.java.io :as
+  jio])`), sees `rand` passed as a value and `@x` as deref, tells
+  `LocalDate/now` from `LocalDate/parse`, and ignores a local that happens
+  to be called `sh`. It cannot tell `(java.util.Date.)` from
+  `(java.util.Date. 0)`: `impure-decisions` still catches that."
+  ([dirs] (effect-calls dirs {}))
+  ([dirs extra]
+   (let [canon     #(str (fs/normalize (fs/absolutize %)))
+         decisions (into {} (for [{:keys [file ns kind]} (namespaces dirs) :when (= "Decision" kind)]
+                              [(canon file) ns]))
+         vars      (merge effect-vars extra)
+         {:keys [var-usages java-class-usages]} (when (seq decisions) (kondo-analysis (filter fs/exists? dirs)))
+         where     #(str (:filename %) ":" (:row %))]
+     (concat
+      (for [u var-usages
+            :let [ns (decisions (canon (:filename u)))]
+            :when (and ns (effect-var? vars u))]
+        (str (where u) ": Decision " ns " uses " (:to u) "/" (:name u)))
+      (for [u java-class-usages
+            :let [ns (decisions (canon (:filename u)))]
+            :when (and ns (effect-java? u))]
+        (str (where u) ": Decision " ns " uses " (:class u) (some->> (:method-name u) (str "/"))))))))
 
 (defn key-holders
   "Files under `dirs` that hold what looks like a secret's value. `extra`

@@ -73,3 +73,29 @@
     (is (re-find rules/key-values bad) bad))
   (doseq [fine ["STRIPE_KEY" "sk_test_" "whsec_" "risk_live" "ask_test_it"]]
     (is (not (re-find rules/key-values fine)) fine)))
+
+(deftest effect-calls-follow-what-clj-kondo-resolves
+  (let [dir   (project
+               {"src/c/pure.clj"   (str "(ns c.pure \"Decision: dates and strings.\"\n"
+                                        "  (:require [babashka.fs :as fs] [clojure.string :as str]))\n"
+                                        "(defn f [sh x] (sh x) (str/join [x]) (fs/file-name x)\n"
+                                        "  (java.time.LocalDate/parse \"2020-01-01\"))\n")
+                "src/c/sneaky.clj" (str "(ns c.sneaky \"Decision: effects in disguise.\"\n"
+                                        "  (:require [clojure.java.io :as jio] [babashka.fs :as fs]))\n"
+                                        "(defn g [x] (let [r rand] (r) @x (jio/file \"a\") (fs/exists? x) ((requiring-resolve 'c.io/h))\n"
+                                        "  (java.time.LocalDate/now) (System/getenv \"A\") (java.util.UUID/randomUUID)))\n")
+                "src/c/io.clj"     "(ns c.io \"Effect: allowed anything.\")\n(defn h [] (slurp \"x\") (println 1))\n"
+                "src/c/mine.clj"   "(ns c.mine \"Decision: calls a project's own effect.\" (:require [c.io :as io]))\n(defn k [] (io/h))\n"})
+        found (rules/effect-calls [(in dir "src")])
+        named (fn [s] (some #(str/includes? % s) found))]
+    (testing "a Decision with pure calls, a local called sh, and LocalDate/parse is clean"
+      (is (not-any? #(str/includes? % "c.pure") found)))
+    (testing "aliases, values, deref, the clock, the environment and chance are found"
+      (doseq [s ["clojure.core/rand" "clojure.core/deref" "clojure.core/requiring-resolve" "clojure.java.io/file" "babashka.fs/exists?"
+                 "java.time.LocalDate/now" "java.lang.System/getenv" "java.util.UUID/randomUUID"]]
+        (is (named s) s)))
+    (testing "an Effect is not checked"
+      (is (not (named "c.io"))))
+    (testing "a project adds its own effect vars"
+      (is (not (named "c.io/h")))
+      (is (some #(str/includes? % "c.io/h") (rules/effect-calls [(in dir "src")] {'c.io :all}))))))
