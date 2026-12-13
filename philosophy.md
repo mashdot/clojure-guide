@@ -702,6 +702,21 @@ Practice* before any large decision.
   Erasure of personal data is a legal duty no talk covers. Cut the link to the
   person and keep the rest.
 
+## Further reading
+
+Two books carry the same ideas further, and are not summarised here:
+
+- Zachary Tellman, *Elements of Clojure* (2019): names, idioms,
+  indirection and composition. The best long treatment of rule 1 at the
+  scale of a single function or namespace.
+- Yehonathan Sharvit, *Data-Oriented Programming* (Manning, 2022): four
+  principles (separate code from data, generic data structures, immutable
+  data, schema apart from representation) that match rules 2 and 5, worked
+  through outside Clojure as well.
+
+How code looks (layout, naming, idioms) is the community's *Clojure Style
+Guide* (guide.clojure.style); this document is about how it is shaped.
+
 ## Sources
 
 - Rich Hickey, *Simple Made Easy*, Strange Loop 2011.

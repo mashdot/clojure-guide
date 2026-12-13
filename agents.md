@@ -80,7 +80,14 @@ argument and still lint clean:
 - Stop any server you started when you are finished. If an eval hangs, kill
   the server and start it again.
 
-## 4. The shape of the code
+## 4. Layout and naming
+
+Follow the community *Clojure Style Guide* (guide.clojure.style) for
+layout, naming and idioms; cljfmt (section 1) applies most of its layout.
+Where a project's own code already differs, follow the project:
+consistency within a project matters more.
+
+## 5. The shape of the code
 
 The ten rules in `philosophy.md` say what the code should look like. Two
 are checked mechanically and worth knowing before the first edit:
