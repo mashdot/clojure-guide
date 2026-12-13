@@ -1,0 +1,11 @@
+;; clojure-guide: the guide's own checks. bb test runs their tests, then the linter.
+{:paths ["src"]
+ :tasks
+ {test {:doc         "The checks' tests, then clj-kondo. Exits with an error if either fails."
+        :extra-paths ["test"]
+        :requires    ([babashka.process :refer [shell]]
+                      [clojure.test :as t]
+                      [guide.rules-test])
+        :task        (let [{:keys [fail error]} (t/run-tests 'guide.rules-test)]
+                       (when (pos? (+ fail error)) (System/exit 1))
+                       (shell "clj-kondo --lint src test"))}}}

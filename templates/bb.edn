@@ -1,0 +1,13 @@
+;; A starting bb.edn. The guide is a dependency of the test task only, so
+;; nothing else (a build, a deploy) needs it.
+{:paths ["src"]
+ :tasks
+ {test {:doc         "Every test, then the linter. Exits with an error if either fails."
+        :extra-paths ["test"]
+        :extra-deps  {io.github.mashdot/clojure-guide {:git/sha "<commit>"}}
+        :requires    ([babashka.process :refer [shell]]
+                      [clojure.test :as t]
+                      [myproject.rules-test])
+        :task        (let [{:keys [fail error]} (t/run-tests 'myproject.rules-test)]
+                       (when (pos? (+ fail error)) (System/exit 1))
+                       (shell "clj-kondo --lint src test"))}}}

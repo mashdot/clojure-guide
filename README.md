@@ -1,0 +1,66 @@
+# clojure-guide
+
+A guide for building Clojure projects simply, and for the AI coding agents
+that help build them. It is project-neutral: start a new project from it,
+and point an existing one at it.
+
+- **`philosophy.md`**: the talks behind a simple, data-oriented way of
+  building Clojure systems (Hickey, Bernhardt, Kleppmann, Sierra), what each
+  asks of a codebase, and ten rules drawn from them. Read it before a design
+  decision.
+- **`agents.md`**: how a coding agent edits Clojure reliably. Repair
+  delimiters with a tool, never by hand; lint clean; use the REPL for short
+  probes only. Read it before editing.
+- **`guide.rules`** (`src/guide/rules.clj`): rule 3 ("decisions are pure;
+  effects are separate") and a few mechanical rules, as checks a project's
+  tests call. Each returns a list of problems, empty when all is well.
+- **`templates/`**: what a new project starts with.
+
+## Adopting it
+
+1. **Agents.** Start the project's AGENTS.md with `templates/AGENTS.md`, and
+   set the paths to where this guide is (a checkout beside the project, or
+   this repository's URL). Below it, write only what is particular to the
+   project.
+2. **The philosophy note.** Copy `templates/philosophy-note.md` to the
+   project's `docs/philosophy.md` and fill in each rule: how the project
+   follows it, where, or why not. Keep it true as the code changes.
+3. **The rules test.** Copy `templates/test/myproject/rules_test.clj` into
+   the project's `test/`, renamed to its namespace. Add the dependency to
+   the test task only (`templates/bb.edn`), so a build or deploy never
+   needs this guide:
+
+   ```clojure
+   :extra-deps {io.github.mashdot/clojure-guide {:git/sha "<commit>"}}
+   ```
+
+   or, with a checkout beside the project, `{:local/root "../clojure-guide"}`.
+   Mark each namespace's docstring `Decision:` or `Effect:` and run it.
+4. **Lint.** Start from `templates/.clj-kondo/config.edn`, and make
+   `clj-kondo --lint src test` clean.
+
+## The checks
+
+| Function | Finds |
+| --- | --- |
+| `(unmarked dirs)` | namespaces whose docstring does not start `Decision:` or `Effect:` |
+| `(misplaced root)` | for projects that keep the kinds in `src/decision/` and `src/effect/`: a namespace in the wrong one |
+| `(impure-decisions dirs)` | a Decision that requires an Effect, or touches the disk, network, environment, clock, chance or state |
+| `(impure-files dirs)` | the same for files pure by contract that have no `ns` (a site's layouts) |
+| `(key-holders dirs)`, `(key-holders dirs extra-patterns)` | a secret's value in a file (Stripe, Resend, AWS, GitHub, Slack, PEM, and the project's own formats) |
+| `(swallowed-messages dirs)` | `(is (= a b "message"))`: the message closed inside `=` |
+
+The purity check reads source text against one pattern
+(`effects-on-the-world`), so it is fast and has no setup, and a local name
+that looks like an effect (a helper called `sh`) fails it. Rename the name;
+do not weaken the pattern.
+
+It runs on Babashka, which has its two libraries built in; `deps.edn` adds
+them for the JVM. `bb test` runs the checks' own tests and clj-kondo.
+
+## Licence
+
+The code (`src/`, `test/`, `templates/`) is under the Eclipse Public License
+2.0 (`LICENSE`). The writing (`philosophy.md`, `agents.md`, this README) is
+under Creative Commons Attribution 4.0 International (`LICENSE-docs`): reuse
+and adapt it, with credit and a link to this repository.

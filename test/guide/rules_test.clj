@@ -1,0 +1,75 @@
+(ns guide.rules-test
+  "Each check finds what it should in a small project written to a
+  temporary folder, and nothing in a clean one; the patterns see what
+  they must and pass what they must not."
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [guide.rules :as rules]))
+
+(defn- project
+  "A temporary folder holding `files` (path → text); its path."
+  [files]
+  (let [dir (str (fs/create-temp-dir {:prefix "guide-"}))]
+    (doseq [[path text] files]
+      (fs/create-dirs (fs/parent (fs/path dir path)))
+      (spit (str (fs/path dir path)) text))
+    dir))
+
+(defn- in [dir & parts] (str (apply fs/path dir parts)))
+
+(def clean
+  {"src/decision/a/price.clj" "(ns a.price \"Decision: what a thing costs.\")\n(defn total [xs] (reduce + xs))\n"
+   "src/effect/a/store.clj"   "(ns a.store \"Effect: the file.\" (:require [a.price :as p]))\n(defn save! [f xs] (spit f (p/total xs)))\n"
+   "test/a/price_test.clj"    "(ns a.price-test (:require [clojure.test :refer [deftest is]] [a.price :as p]))\n(deftest t (is (= 3 (p/total [1 2]))\n  \"adds\"))\n"})
+
+(deftest a-clean-project-has-no-problems
+  (let [dir (project clean)]
+    (is (empty? (rules/unmarked [(in dir "src")])))
+    (is (empty? (rules/misplaced (in dir "src"))))
+    (is (empty? (rules/impure-decisions [(in dir "src")])))
+    (is (empty? (rules/key-holders [(in dir "src") (in dir "test")])))
+    (is (empty? (rules/swallowed-messages [(in dir "test")])))))
+
+(deftest each-check-finds-its-problem
+  (let [dir (project
+             {"src/b/plain.clj"            "(ns b.plain \"Just words.\")\n"
+              "src/decision/b/clocky.clj"  "(ns b.clocky \"Decision: today.\")\n(defn d [] (java.time.LocalDate/now))\n"
+              "src/decision/b/reach.clj"   "(ns b.reach \"Decision: leans on an effect.\" (:require [b.io :as io2]))\n"
+              "src/effect/b/io.clj"        "(ns b.io \"Effect: the disk.\")\n"
+              "src/effect/b/wrong.clj"     "(ns b.wrong \"Decision: in the wrong folder.\")\n"
+              "layouts/page.clj"           "(fn [page] (slurp \"x\"))\n"
+              "src/effect/b/secret.clj"    (str "(ns b.secret \"Effect: oops.\")\n(def k \"sk_" "live_abcdefgh12345678\")\n")
+              "test/b/t_test.clj"          "(ns b.t-test (:require [clojure.test :refer [is]]))\n(is (= 1 1 \"one\"))\n(is (= ::x ::x))\n"})]
+    (testing "unmarked"
+      (is (= [(in dir "src/b/plain.clj")] (map #(first (str/split % #":")) (rules/unmarked [(in dir "src")])))))
+    (testing "misplaced"
+      (is (some #(str/includes? % "wrong.clj") (rules/misplaced (in dir "src")))))
+    (testing "impure decisions: the clock, and a required effect"
+      (let [found (rules/impure-decisions [(in dir "src")])]
+        (is (some #(str/includes? % "clocky.clj") found))
+        (is (some #(str/includes? % "requires Effect b.io") found))))
+    (testing "impure files without an ns"
+      (is (= 1 (count (rules/impure-files [(in dir "layouts")])))))
+    (testing "keys, and a project's own format"
+      (is (= 1 (count (rules/key-holders [(in dir "src")]))))
+      (is (empty? (rules/key-holders [(in dir "test")] [#"\bcal_[a-z0-9]{16}"]))))
+    (testing "a message swallowed by ="
+      (is (= 1 (count (rules/swallowed-messages [(in dir "test")])))))))
+
+(deftest the-effect-pattern-sees-the-world
+  (doseq [bad ["(slurp f)" "(spit f x)" "(fs/exists? p)" "(shell \"ls\")" "(sh \"ls\")" "(System/getenv \"A\")"
+               "(http/get u)" "(java.time.Instant/now)" "(println x)" "(eval x)" "(map eval xs)" "#'eval"
+               "(load-string s)" "(alter-var-root #'f inc)" "(java.util.Date.)" "(rand-int 5)" "(rand)" "(random-uuid)"
+               "(Thread/sleep 1)" "(atom {})" "(volatile! nil)" "(future (f))" "(promise)" "(delay (f))" "(deref x)"]]
+    (is (re-find rules/effects-on-the-world bad) bad))
+  (doseq [fine ["(java.util.Date. 0)" "randomness" "(defn random [pick])" "atomic" "delayed" "the future"
+                "(:future m)" "*read-eval*" "(eval-form x)" "evaluation" "(side-h :a)" "(shape x)"]]
+    (is (not (re-find rules/effects-on-the-world fine)) fine)))
+
+(deftest the-key-pattern-sees-common-secrets
+  (doseq [bad [(str "sk_" "test_abcdefgh") (str "rk_" "live_abcdefgh") (str "whsec_" "abcdefgh") (str "AKIA" "ABCDEFGHIJKLMNOP")
+               (str "ghp_" (apply str (repeat 36 "a"))) (str "-----BEGIN RSA " "PRIVATE KEY-----")]]
+    (is (re-find rules/key-values bad) bad))
+  (doseq [fine ["STRIPE_KEY" "sk_test_" "whsec_" "risk_live" "ask_test_it"]]
+    (is (not (re-find rules/key-values fine)) fine)))

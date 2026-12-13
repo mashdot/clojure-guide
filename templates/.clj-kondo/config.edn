@@ -1,0 +1,5 @@
+;; A starting clj-kondo config. Every exclusion says why it is there; a
+;; finding that is noise is configured away here, never read past.
+{:linters {;; Example: code evaluated with names bound by something else.
+           ;; :unresolved-symbol {:exclude [page data attrs]}
+           }}
