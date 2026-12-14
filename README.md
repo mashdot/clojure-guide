@@ -6,7 +6,7 @@ and point an existing one at it.
 
 - **`philosophy.md`**: the talks behind a simple, data-oriented way of
   building Clojure systems (Hickey, Bernhardt, Kleppmann, Sierra), what each
-  asks of a codebase, and ten rules drawn from them. Read it before a design
+  asks of a codebase, and eleven rules drawn from them. Read it before a design
   decision.
 - **`agents.md`**: how a coding agent edits Clojure reliably. Repair
   delimiters with a tool, never by hand; lint clean; use the REPL for short
@@ -64,6 +64,13 @@ shape of `effect-vars`: `{'myproject.db :all}`.
 
 It runs on Babashka, which has its two libraries built in; `deps.edn` adds
 them for the JVM. `bb test` runs the checks' own tests and clj-kondo.
+
+## How this was made
+
+Tom Herbert used AI to help search for the sources behind this guide and to
+collate them into these guidelines. The purpose is to guide agentic coding
+so that it reflects the values and guidelines of humans: the ideas are those
+of the people credited in `philosophy.md` under "Sources", not the AI's.
 
 ## Licence
 

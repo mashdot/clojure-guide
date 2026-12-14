@@ -16,6 +16,7 @@ code on YYYY-MM-DD by …; the tests named keep it true.
 | 8 change by adding | |
 | 9 write the problem down | |
 | 10 only the structure needed | |
+| 11 comments say why | |
 
 ## Not yet
 

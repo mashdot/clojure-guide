@@ -87,9 +87,13 @@ layout, naming and idioms; cljfmt (section 1) applies most of its layout.
 Where a project's own code already differs, follow the project:
 consistency within a project matters more.
 
+Comments say why, never what (`philosophy.md`, rule 11). Do not narrate a
+change in a comment ("now handles nil", "added for X"): that belongs in the
+commit message. Before explaining a form, try a name for it.
+
 ## 5. The shape of the code
 
-The ten rules in `philosophy.md` say what the code should look like. Two
+The eleven rules in `philosophy.md` say what the code should look like. Two
 are checked mechanically and worth knowing before the first edit:
 
 - **Every namespace says what it is** in the first word of its docstring:

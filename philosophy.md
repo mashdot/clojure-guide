@@ -63,6 +63,11 @@ If you read nothing else, adopt these. Each is argued below.
    approaches against criteria you name.
 10. **Add structure only for a real need.** The simplest function that meets a
     need; no general mechanism until the third case.
+11. **Code says what; comments say why.** Before writing a comment, make the
+    code clear: a name, a `let` binding or a small function in place of a
+    sentence. A comment says what the code cannot: the reason, the
+    constraint, the option turned down. A docstring is the contract for
+    callers: what goes in and what comes out.
 
 ---
 
@@ -668,6 +673,57 @@ Rich Hickey, Clojure/Conj 2023.
 
 ---
 
+## Comments and docstrings
+
+Not a talk: the rule the community *Clojure Style Guide* states, with Martin
+Fowler and Kevlin Henney behind it.
+
+### The argument
+
+- **A comment that says what the code does is a second copy of it.** The
+  code is checked by the compiler, the linter and the tests; the comment by
+  no one. When the code changes and the comment does not, the reader is told
+  something false.
+- **Clear the code first.** The style guide: "Good code is its own best
+  documentation. As you're about to add a comment, ask yourself, 'How can I
+  improve the code so that this comment isn't needed?'" Fowler, in
+  *Refactoring*: "When you feel the need to write a comment, first try to
+  refactor the code so that any comment becomes superfluous."
+- **A comment cannot rescue unclear code.** Henney: "A common fallacy is to
+  assume authors of incomprehensible code will be able to express themselves
+  clearly in comments." Someone who could not say it in code rarely says it
+  better in prose.
+- **What the code cannot say is why.** Why 30 days and not 28; why this
+  order; why the obvious way was tried and dropped; which outside rule forced
+  the choice. That is what a comment is for, and no rewrite of the code
+  removes the need.
+- **A docstring is not a comment.** It is part of the name's public face:
+  `doc`, the editor and the reader of the call site see it without opening
+  the body. For a caller, *what* is the point: what it takes, what it
+  returns, what it promises. Saying so there is the contract, not a second
+  copy of the implementation.
+
+### In practice
+
+- Before a `;;` comment that explains what, try a name: a `let` binding for
+  the intermediate value, a predicate such as `overdue?` for the condition,
+  destructuring for the shape of the argument. Write the comment only if the
+  need survives.
+- Comments give reasons. A lint suppression, a magic number, an odd order,
+  a workaround: each says why, and names the outside rule or bug where
+  there is one.
+- Docstrings describe the contract, not the steps: what goes in, what comes
+  out, what the caller may rely on. A namespace's docstring starts
+  `Decision:` or `Effect:` (rule 3).
+- A schema at the edge (rule 6) states a shape better than prose, because it
+  is checked. Prefer it to a comment listing keys.
+- Examples go in a `(comment ...)` block, where they can be run at the REPL,
+  not in prose that cannot.
+- Delete a comment the code has made untrue, or that says only what the next
+  line says.
+
+---
+
 ## Reading order
 
 *Simple Made Easy*, *The Value of Values*, *Boundaries*, then *Are We There
@@ -737,6 +793,11 @@ Guide* (guide.clojure.style); this document is about how it is shaped.
   Loop 2014 (martin.kleppmann.com, transcript of 2015-03-04).
 - Stuart Sierra, *Components: Just Enough Structure*, Clojure/West 2014.
 - Eric Normand, *Grokking Simplicity*, Manning 2021.
+- Martin Fowler, *Refactoring*, Addison-Wesley 1999 (chapter 3, "Comments").
+- Kevlin Henney, "Comment Only What the Code Cannot Say", in *97 Things
+  Every Programmer Should Know*, O'Reilly 2010.
+- Bozhidar Batsov and contributors, *The Clojure Style Guide*
+  (guide.clojure.style), section "Comments".
 
 Community transcripts of the Hickey talks and Sierra's:
 github.com/matthiasn/talk-transcripts.
