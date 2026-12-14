@@ -8,9 +8,10 @@ and point an existing one at it.
   building Clojure systems (Hickey, Bernhardt, Kleppmann, Sierra), what each
   asks of a codebase, and twelve rules drawn from them. Read it before a design
   decision.
-- **`agents.md`**: how a coding agent edits Clojure reliably. Repair
-  delimiters with a tool, never by hand; lint clean; use the REPL for short
-  probes only. Read it before editing.
+- **`agents.md`**: how a coding agent edits Clojure reliably. Lint clean
+  after every edit; repair a broken delimiter with a tool, never by hand;
+  check assumptions in the running REPL; write to nobody unasked. Read it
+  before editing.
 - **`guide.rules`** (`src/guide/rules.clj`): rule 3 ("decisions are pure;
   effects are separate") and a few mechanical rules, as checks a project's
   tests call. Each returns a list of problems, empty when all is well.

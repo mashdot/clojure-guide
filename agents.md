@@ -7,20 +7,30 @@ CLAUDE.md, which points here. Why the code is shaped as it is lives in
 `philosophy.md`; this file is about the mechanics of changing it.
 
 The tools come from bhauman/clojure-mcp-light, pinned to one commit
-(v0.2.2). Nothing is installed: Babashka fetches and caches it on first use.
+(v0.2.3). Nothing is installed: Babashka fetches and caches it on first use.
 
-    CLJ_EVAL='{:deps {io.github.bhauman/clojure-mcp-light {:git/url "https://github.com/bhauman/clojure-mcp-light.git" :git/sha "cf48cc6ab1d79809a97a74355492d44ee3bbc4ba"}}}'
+    CLJ_EVAL='{:deps {io.github.bhauman/clojure-mcp-light {:git/url "https://github.com/bhauman/clojure-mcp-light.git" :git/sha "aa29071c5932f5e79210d391d7397249f1435e82"}}}'
 
 The project's own test task (and its linter) decides whether a change is
 done. Nothing below replaces it.
 
-## 1. Edit, repair, lint: after every change
+## 1. Edit, lint; repair when a delimiter breaks
 
 After writing or editing a `.clj`, `.cljc`, `.cljs`, `.bb` or `.edn` file:
 
-    bb -Sdeps "$CLJ_EVAL" -m clojure-mcp-light.paren-repair path/to/file.clj [more files]
     clj-kondo --lint path/to/file.clj
 
+If it reports an unbalanced or mismatched delimiter, repair with the tool:
+
+    bb -Sdeps "$CLJ_EVAL" -m clojure-mcp-light.paren-repair path/to/file.clj [more files]
+
+- **Lint must be clean** (0 errors, 0 warnings) before running tests:
+  clj-kondo catches unbalanced delimiters, unresolved symbols and wrong
+  arity at once, far cheaper than a test run. Where a finding is noise (code
+  that is evaluated with names bound by something else, such as a site
+  engine's templates), the project says so in `.clj-kondo/config.edn`, with
+  a comment giving the reason. Never leave noise to be read past: a real
+  finding hides in it.
 - **Never count or patch delimiters by hand.** No `sed` or `awk` paren
   arithmetic, no "one closer short on line 227" edits. That is the paren
   edit death loop: each manual fix misreads the last one.
@@ -33,13 +43,10 @@ After writing or editing a `.clj`, `.cljc`, `.cljs`, `.bb` or `.edn` file:
   form** (or the file) from scratch. Do not iterate.
 - Prefer rewriting a whole top-level form over line patches whenever the
   form is deeply nested (route tables, nested maps, `let` and `cond` chains).
-- **Lint must be clean** (0 errors, 0 warnings) before running tests:
-  clj-kondo catches unbalanced delimiters, unresolved symbols and wrong
-  arity at once, far cheaper than a test run. Where a finding is noise (code
-  that is evaluated with names bound by something else, such as a site
-  engine's templates), the project says so in `.clj-kondo/config.edn`, with
-  a comment giving the reason. Never leave noise to be read past: a real
-  finding hides in it.
+- Repair used to be run after every edit. The tool's author no longer
+  recommends that: recent models seldom break delimiters. A model that
+  often does should still run it after every edit, and a project may say so
+  in its own AGENTS.md.
 
 ## 2. Balanced is not the same as correct
 
@@ -55,8 +62,10 @@ argument and still lint clean:
 - A project's rules test catches this one for good:
   `(is (empty? (rules/swallowed-messages ["test"])))` (see the README).
 
-## 3. Evaluating in a running REPL (clj-nrepl-eval)
+## 3. Working in a running REPL (clj-nrepl-eval)
 
+Clojure is developed inside the running program, and an agent should work
+that way too: look before assuming, and try a change as it is made.
 `clj-nrepl-eval` sends code to a running nREPL:
 
     bb nrepl-server 7888 &          # Babashka nREPL, for bb-compatible code
@@ -66,17 +75,23 @@ argument and still lint clean:
     (s/f 1)
     CLJ
 
-- **Only short probes** (one to three lines): call a function, inspect a
-  value, time something.
+- **Use it to find out.** Call the function with a real input before
+  changing it. Inspect the value a step actually returns; do not guess its
+  shape from the source. Reproduce a bug before fixing it, and run the same
+  call again after. Read a docstring or a namespace's public names from the
+  running program.
+- **Code lives in files.** Write or change a function in its file (section
+  1), then `(require 'the.ns :reload)` or `(load-file "src/…")` and call it.
+  What is sent through the REPL is the call, not the definition.
 - It **repairs delimiters before it evaluates**, so a large form can be
   silently rewritten and evaluated as something you did not write (the
-  symptom: an arity error on a call you wrote correctly). Never develop a
-  big form by sending it through the REPL: write it to a file (section 1),
-  then `(require 'the.ns :reload)` or `(load-file "src/…")`.
+  symptom: an arity error on a call you wrote correctly). That is why a big
+  form goes in a file and never straight through the REPL.
 - Use a heredoc, so the shell needs no escaping. The session persists
   between calls; require with `:reload` after an edit.
-- The REPL decides nothing: the project's test and lint tasks decide whether
-  a change is done.
+- What the REPL showed is evidence, not the verdict: the project's test and
+  lint tasks decide whether a change is done. A check worth keeping becomes
+  a test.
 - Stop any server you started when you are finished. If an eval hangs, kill
   the server and start it again.
 

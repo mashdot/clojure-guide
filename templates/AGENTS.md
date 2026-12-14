@@ -3,9 +3,9 @@
 
 ## Clojure
 
-Before editing Clojure, read `../clojure-guide/agents.md`: repair
-delimiters with `paren-repair`, never by hand; lint clean; the REPL for
-short probes only. Before a design decision, read the rules in
+Before editing Clojure, read `../clojure-guide/agents.md`: lint clean
+after every edit; repair a broken delimiter with `paren-repair`, never by
+hand; check assumptions in the running REPL, with code kept in files. Before a design decision, read the rules in
 `../clojure-guide/philosophy.md` ("The rules, in one place").
 `docs/philosophy.md` says which of them this project follows, where, and
 where it does not. Change the code and that note together.
