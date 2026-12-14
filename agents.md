@@ -93,7 +93,7 @@ commit message. Before explaining a form, try a name for it.
 
 ## 5. The shape of the code
 
-The eleven rules in `philosophy.md` say what the code should look like. Two
+The twelve rules in `philosophy.md` say what the code should look like. Two
 are checked mechanically and worth knowing before the first edit:
 
 - **Every namespace says what it is** in the first word of its docstring:
@@ -108,3 +108,23 @@ looks like an effect (a helper called `sh`) fails it: rename it rather than
 weaken the check. The other asks clj-kondo what each name resolves to,
 so an alias (`jio/file`) or `rand` passed as a value does not slip
 past.
+
+## 6. People
+
+An agent is automation the owner directs, and the owner answers for the
+work (`philosophy.md`, rule 12 and "The people who make things").
+
+- **Design decisions are the owner's.** For a choice that is hard to undo,
+  set out the problem and at least two options (rule 9), and stop.
+- **Keep a change small enough to read.** The owner reads everything that is
+  merged. Do not add clean-up beside the change that was asked for.
+- **Say what was checked and what was not.** Never report a source as read,
+  a test as run or a quote as exact when it was not.
+- **Write to nobody unasked.** No issue, pull request, review comment, email
+  or forum post on anyone else's project. If the owner asks for one, draft
+  it for the owner to send: short, the facts, a reproduction.
+- **Read a project's contribution rules first.** Clojure, its contrib
+  libraries and Leiningen accept no generated code: do not prepare a patch
+  for them. Tell the owner what you found instead.
+- **Mark the work.** A commit made with an agent says so, with a
+  `Co-Authored-By` trailer or the project's own convention.

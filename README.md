@@ -6,7 +6,7 @@ and point an existing one at it.
 
 - **`philosophy.md`**: the talks behind a simple, data-oriented way of
   building Clojure systems (Hickey, Bernhardt, Kleppmann, Sierra), what each
-  asks of a codebase, and eleven rules drawn from them. Read it before a design
+  asks of a codebase, and twelve rules drawn from them. Read it before a design
   decision.
 - **`agents.md`**: how a coding agent edits Clojure reliably. Repair
   delimiters with a tool, never by hand; lint clean; use the REPL for short
@@ -71,6 +71,11 @@ Tom Herbert used AI to help search for the sources behind this guide and to
 collate them into these guidelines. The purpose is to guide agentic coding
 so that it reflects the values and guidelines of humans: the ideas are those
 of the people credited in `philosophy.md` under "Sources", not the AI's.
+
+Being credited is not endorsement. Several of those people object to
+generative AI, and Clojure itself accepts no generated code. What they say,
+and what it asks of anyone using an agent, is in `philosophy.md` under "The
+people who make things" (rule 12).
 
 ## Licence
 

@@ -7,6 +7,11 @@ saying which rules it follows, where, and where it does not
 (`templates/philosophy-note.md`). Rule 3 can be checked by a test:
 `guide.rules` (see the README).
 
+It is written for people and for the coding agents they direct, so that
+generated code follows what the people cited here argued for. What those
+people say about such agents is in "The people who make things", and should
+be read first.
+
 The summaries are in our own words, with a few short quotes. Each talk ends
 with **In practice**, the rules it suggests for a codebase. Where a talk
 rests on a published description and not a full transcript, that is said.
@@ -30,6 +35,8 @@ Most of these talks are one argument seen from different distances.
    (*Spec-ulation*).
 5. **Think first, and add only the structure you need.** (*Hammock Driven
    Development*, *Design in Practice*, *Components*.)
+6. **People make things, and answer for them.** (*Clojure Etiquette*, *A
+   History of Clojure*, *How to Make Things, and Why*.)
 
 ## The rules, in one place
 
@@ -68,6 +75,11 @@ If you read nothing else, adopt these. Each is argued below.
     sentence. A comment says what the code cannot: the reason, the
     constraint, the option turned down. A docstring is the contract for
     callers: what goes in and what comes out.
+12. **A person answers for the work.** An agent is automation: it has no
+    judgement to lean on and takes no responsibility. A person states the
+    problem and makes the decision, reads and can explain what is merged,
+    and says where an agent was used. Nothing generated goes to another
+    person or project unasked, and never to one that refuses it.
 
 ---
 
@@ -619,12 +631,20 @@ Rich Hickey, Clojure/Conj 2018.
   `Maybe y` and now always returns `y` gives callers a stronger promise; one
   that now accepts a missing argument asks less of them. Both should be
   compatible, and in a type system both break every existing caller.
+- Hickey came back to this in *In Context* (Clojure/Conj 2026): what a map
+  must hold depends on where it is used, so the requirement is stated there,
+  and a key nobody asked for is never an error: "select things out, don't
+  reject things". Clojure 1.13 builds this into destructuring. (From the
+  talk's abstract, its slides and excerpts of the recording, not a full
+  transcript.)
 
 ### In practice
 
 - Describe a map's shape once, with every key optional. Check the keys a
   function needs where that function is called from outside, not in a global
   schema.
+- Take the keys you need and let the rest pass through. Do not reject a map
+  for holding more than you asked for.
 - When a function needs one more key, that is a new requirement on its callers:
   *Spec-ulation*'s breakage, so add a new function or give a default.
 
@@ -724,6 +744,87 @@ Fowler and Kevlin Henney behind it.
 
 ---
 
+## The people who make things
+
+Not a talk, and not about code: what the community asks of the people in it,
+and what its founders say about the automation this guide is written for.
+Quotes from recordings are from their transcripts.
+
+### The argument
+
+- **A community of makers.** Clojure's forums are "run by, and for, people
+  who make things" (*Clojure Etiquette*, from a post of Hickey's). A message
+  offers something made, asks for help, or gives it. A disagreement is a
+  technical argument: short, facts, logic, "leave people out of it". To
+  ignore this "fails to respect the time and effort of people who make
+  things".
+- **Supportive, by requirement.** Hickey "established and required a tone of
+  supportiveness, positivity and respect", and the community took it up as
+  its own (*A History of Clojure*). Someone says "I don't get it" and is
+  shown how. Experience is "a treasure", and it was got from other people
+  (opening remarks, Clojure/Conj 2025).
+- **Stability is owed to users.** Clojure was to be "a stable tool for
+  professionals, not a platform for experimentation"; breaking change is
+  "strenuously avoided" (*A History of Clojure*). Rule 8 is that value
+  inside a project.
+- **Nobody is owed a maintainer's time.** A user of open source is "not
+  thereby entitled to anything at all": not to contribute, not to features
+  (Hickey, *Open Source is Not About You*).
+- **An LLM is automation, not a tool** (Hickey, *'AI' is Not a Tool*). A tool
+  is wielded: held, directed continuously, felt. "Tools are implements with
+  which you do something, they do not do things for you", and using one
+  builds skill. With an LLM "you make requests and it acts on its own". What
+  is given up is the learning: "It read the papers, not you." In *Thanks
+  AI!* he lists wider costs (work taken without consent, entry-level jobs
+  and with them the path to experience, an internet filled with "slop") and
+  expects agents to flood "the remainder of human communication channels"
+  with messages nobody meant.
+- **Judgement is not automated** (Stuart Halloway, Clojure/Conj 2026). LLMs
+  "are automation. They are directed by people ... They have no agency and
+  they take no responsibility." Skill comes from repeated work with
+  friction, and balancing a program's competing qualities is judgement no
+  instruction manual holds: "Programming remains a human activity." He asks
+  for disclosure of AI use, calls unread generated text sent to others rude
+  ("text used to be proof of effort"), and says to "automate for quality".
+  He also says uses differ (a throwaway prototype checked by eye is not work
+  that needs care), and that what the community values "still matters":
+  stability, immutability, good libraries, each other.
+- **Clojure takes no generated code.** "Clojure's code is written and
+  reviewed by humans"; code generated by a language model "is not
+  acceptable as code for Clojure" (clojure.org, Contributing). Leiningen
+  refuses it too.
+- **Those who do use agents say prose will not hold them.** Cameron Barre
+  (Clojure/Conj 2026): an agent's choices are "completely unconstrained" by
+  default; it drifts in days where a team drifts in years; told what to do
+  in words, it can "do the exact opposite". He constrains by structure, and
+  keeps people accountable for the work.
+
+This guide steers agents. The people quoted did not ask for that, and some
+oppose it. They are cited as the source of the ideas, not as endorsing the
+use.
+
+### In practice
+
+- A person states the problem and makes the decision (rule 9). An agent may
+  gather and set out; it does not choose.
+- The owner reads everything that is merged and can explain it. A change too
+  large to read is not done. Keep changes small.
+- Say where an agent was used: in the commit, and in the project's README.
+- Nothing generated goes to another person unasked: no issue, pull request,
+  review, email or post. When the owner decides to write to a maintainer, it
+  is in the owner's words: short, the facts, a reproduction, and after
+  reading that project's rules for contributions.
+- Never prepare a patch for Clojure, its contrib libraries, or any project
+  that refuses generated code.
+- A rule that matters is checked by code (`guide.rules`, the linter, the
+  tests), not left to prose an agent may not follow.
+- Automate for quality: checks, and repetition a person would get wrong. Not
+  volume.
+- Keep the friction that builds skill. Do by hand what you need to
+  understand, and do not cite as read what only an agent read.
+
+---
+
 ## Reading order
 
 *Simple Made Easy*, *The Value of Values*, *Boundaries*, then *Are We There
@@ -770,6 +871,24 @@ Two books carry the same ideas further, and are not summarised here:
   data, schema apart from representation) that match rules 2 and 5, worked
   through outside Clojure as well.
 
+Talks that carry the same ideas, also not summarised here:
+
+- Rich Hickey, *Simplicity Matters* (RailsConf 2012): *Simple Made Easy* in
+  half the time. *Design, Composition, and Performance* (2013): design as
+  taking things apart, and why constraints help.
+- Rafal Dittwald, *Solving Problems the Clojure Way* (Clojure/north 2019):
+  rule 3 worked through, an imperative program refactored step by step into
+  a pure core and a thin shell.
+- Stuart Halloway, *Debugging with the Scientific Method* (Clojure/conj
+  2015): state a hypothesis, run the experiment that could refute it, write
+  it down. *Running with Scissors* (Strange Loop 2018): working at the REPL
+  inside the running program.
+- Ben Moseley and Peter Marks, "Out of the Tar Pit" (2006): the paper behind
+  much of rule 1 and rule 3, state as the chief source of complexity.
+- *Clojure: The Documentary* (2026), with its show notes at
+  clojure.org/about/documentary: where the language and its community came
+  from.
+
 How code looks (layout, naming, idioms) is the community's *Clojure Style
 Guide* (guide.clojure.style); this document is about how it is shaped.
 
@@ -787,6 +906,7 @@ Guide* (guide.clojure.style); this document is about how it is shaped.
 - Rich Hickey, *Maybe Not*, Clojure/Conj 2018.
 - Rich Hickey, *Design in Practice*, Clojure/Conj 2023
   (slides: download.clojure.org/presentations/DesignInPractice.pdf).
+- Rich Hickey, *In Context*, Clojure/Conj 2026.
 - Gary Bernhardt, *Boundaries*, SCNA 2012
   (destroyallsoftware.com/talks/boundaries).
 - Martin Kleppmann, *Turning the Database Inside-Out with Apache Samza*, Strange
@@ -798,6 +918,21 @@ Guide* (guide.clojure.style); this document is about how it is shaped.
   Every Programmer Should Know*, O'Reilly 2010.
 - Bozhidar Batsov and contributors, *The Clojure Style Guide*
   (guide.clojure.style), section "Comments".
+
+For "The people who make things":
+
+- *Clojure Etiquette*, clojure.org/community/etiquette.
+- Rich Hickey, "A History of Clojure", HOPL IV, 2020
+  (download.clojure.org/papers/clojure-hopl-iv-final.pdf).
+- Rich Hickey, "Open Source is Not About You", 2018 (a gist).
+- Rich Hickey, opening remarks, Clojure/Conj 2025 (ClojureTV).
+- Rich Hickey, "Thanks AI!", December 2025 (a gist).
+- Rich Hickey, "'AI' is Not a Tool", October 2026 (LinkedIn).
+- Stuart Halloway, *How to Make Things, and Why*, closing keynote,
+  Clojure/Conj 2026 (on ClojureTV as *Making a Living (in the Age of AI)*).
+- Cameron Barre, *Building Simple Systems in the World of Natural Language
+  Programming*, Clojure/Conj 2026.
+- "No Generated Code", clojure.org/community/contributing.
 
 Community transcripts of the Hickey talks and Sierra's:
 github.com/matthiasn/talk-transcripts.
