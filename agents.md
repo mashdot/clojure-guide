@@ -12,7 +12,9 @@ The tools come from bhauman/clojure-mcp-light, pinned to one commit
     CLJ_EVAL='{:deps {io.github.bhauman/clojure-mcp-light {:git/url "https://github.com/bhauman/clojure-mcp-light.git" :git/sha "aa29071c5932f5e79210d391d7397249f1435e82"}}}'
 
 The project's own test task (and its linter) decides whether a change is
-done. Nothing below replaces it.
+done. Nothing below replaces it. It decides only for the version it ran on:
+**test on the version you deploy**. A call to Java that works in one Babashka
+may be missing from another, so have a test compare the two versions.
 
 ## 1. Edit, lint; repair when a delimiter breaks
 

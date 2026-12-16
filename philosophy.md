@@ -58,7 +58,9 @@ If you read nothing else, adopt these. Each is argued below.
    state are not facts worth keeping ("Where the talks do not fit"). Say in
    writing which is which.
 6. **Check values at the edges**, where the outside world comes in. Inside,
-   trust what you are given.
+   trust what you are given, with one exception: **check again just before
+   anything dangerous**, such as opening a file, redirecting, running a
+   command or writing a secret to a log ("Where the talks do not fit").
 7. **One place per outside service.** Each external service is used from one
    namespace, so its quirks stay in one place.
 8. **Change by adding**, wherever someone else depends on the name. Add a key,
@@ -469,7 +471,8 @@ Rich Hickey, Clojure/Conj 2017.
 - Domain data is plain maps and vectors. No `defrecord` or `deftype` for it.
 - Keys are plain keywords; the *kind* of a map is a qualified keyword in one
   place (`:type`, `:effect`, `:refused`).
-- Check values at the edges only, where the outside comes in. A schema library
+- Check values at the edges, where the outside comes in, and not all the way
+  through (rule 6 has the one exception). A schema library
   (Malli, spec) belongs there, and for configuration, so a missing value stops
   start-up with its name.
 - Test against real captured inputs, not hand-written ones, because what matters
@@ -851,6 +854,14 @@ Practice* before any large decision.
   such things current-only, and dropping them when they expire, is consistent
   with the rest. The facts you keep are the ones you would want to look back
   on.
+- **Security.** The talks are about programs that are hard to understand, not
+  about people who mean harm. One check at the edge is enough against
+  mistakes; an attacker needs only the one case it missed. So the Effect that
+  does something dangerous checks for itself, in its own terms: not "is this
+  a good path?", which the edge asked, but "is the file I am about to open
+  inside the folder I serve?". The case behind this: a server's edge check
+  refused `..` and passed `//`, which named a file from the disk's root, and
+  nothing after it looked again. Test each check with the other taken out.
 - **One owner, no other consumers.** *Spec-ulation* is about consumers you
   will never meet. In a repository with a single owner, the strict form of
   "never break a name" does not bind; a rename is an afternoon. State that in
