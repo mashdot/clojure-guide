@@ -57,6 +57,22 @@
     (testing "a message swallowed by ="
       (is (= 1 (count (rules/swallowed-messages [(in dir "test")])))))))
 
+(deftest a-key-is-found-in-any-text-file-in-a-folder-or-named
+  (let [key (str "sk_" "live_abcdefgh12345678")
+        dir (project {"conf/server.edn"  (str "{:stripe \"" key "\"}")
+                      "conf/fly.toml"    (str "KEY = \"" key "\"")
+                      "conf/notes.md"    (str "The key is " key ".")
+                      "conf/Dockerfile"  (str "ENV KEY=" key)
+                      "conf/fine.edn"    "{:key \"STRIPE_KEY\"}"
+                      "conf/picture.png" (str "\u0000 " key)
+                      "alone.edn"        (str "{:k \"" key "\"}")})
+        names (fn [found] (set (map #(str (fs/file-name (first (str/split % #": ")))) found)))]
+    (is (= #{"server.edn" "fly.toml" "notes.md" "Dockerfile"} (names (rules/key-holders [(in dir "conf")])))
+        "not only Clojure; a binary file is passed over")
+    (is (= #{"alone.edn"} (names (rules/key-holders [(in dir "alone.edn")]))) "a file named by itself")
+    (is (empty? (rules/key-holders [(in dir "nowhere")])) "what is not there is passed over")
+    (is (not-any? #(str/includes? % key) (rules/key-holders [(in dir "conf")])) "the report does not repeat the key")))
+
 (deftest tagged-literals-are-read
   (let [dir (project
              {"src/d/page.cljs"      "(ns d.page \"Effect: the browser.\")\n(defn f [] (g #js {:a #js [1]} #inst \"2020-01-01\" #my/tag x))\n"
@@ -68,10 +84,10 @@
   (doseq [bad ["(slurp f)" "(spit f x)" "(fs/exists? p)" "(shell \"ls\")" "(sh \"ls\")" "(System/getenv \"A\")"
                "(http/get u)" "(java.time.Instant/now)" "(println x)" "(eval x)" "(map eval xs)" "#'eval"
                "(load-string s)" "(alter-var-root #'f inc)" "(java.util.Date.)" "(rand-int 5)" "(rand)" "(random-uuid)"
-               "(Thread/sleep 1)" "(atom {})" "(volatile! nil)" "(future (f))" "(promise)" "(delay (f))" "(deref x)"]]
+               "(Thread/sleep 1)" "(java.net.InetAddress/getByName s)" "(InetAddress/getAllByName s)" "(InetAddress/getLocalHost)" "(atom {})" "(volatile! nil)" "(future (f))" "(promise)" "(delay (f))" "(deref x)"]]
     (is (re-find rules/effects-on-the-world bad) bad))
   (doseq [fine ["(java.util.Date. 0)" "randomness" "(defn random [pick])" "atomic" "delayed" "the future"
-                "(:future m)" "*read-eval*" "(eval-form x)" "evaluation" "(side-h :a)" "(shape x)"]]
+                "(:future m)" "*read-eval*" "(eval-form x)" "evaluation" "(side-h :a)" "(shape x)" "(java.net.InetAddress/ofLiteral s)"]]
     (is (not (re-find rules/effects-on-the-world fine)) fine)))
 
 (deftest the-key-pattern-sees-common-secrets
@@ -86,11 +102,11 @@
                {"src/c/pure.clj"   (str "(ns c.pure \"Decision: dates and strings.\"\n"
                                         "  (:require [babashka.fs :as fs] [clojure.string :as str]))\n"
                                         "(defn f [sh x] (sh x) (str/join [x]) (fs/file-name x)\n"
-                                        "  (java.time.LocalDate/parse \"2020-01-01\"))\n")
+                                        "  (java.net.InetAddress/ofLiteral \"192.0.2.7\") (java.time.LocalDate/parse \"2020-01-01\"))\n")
                 "src/c/sneaky.clj" (str "(ns c.sneaky \"Decision: effects in disguise.\"\n"
                                         "  (:require [clojure.java.io :as jio] [babashka.fs :as fs]))\n"
                                         "(defn g [x] (let [r rand] (r) @x (jio/file \"a\") (fs/exists? x) ((requiring-resolve 'c.io/h))\n"
-                                        "  (java.time.LocalDate/now) (System/getenv \"A\") (java.util.UUID/randomUUID)))\n")
+                                        "  (java.time.LocalDate/now) (System/getenv \"A\") (java.util.UUID/randomUUID) (java.net.InetAddress/getByName x)))\n")
                 "src/c/io.clj"     "(ns c.io \"Effect: allowed anything.\")\n(defn h [] (slurp \"x\") (println 1))\n"
                 "src/c/mine.clj"   "(ns c.mine \"Decision: calls a project's own effect.\" (:require [c.io :as io]))\n(defn k [] (io/h))\n"})
         found (rules/effect-calls [(in dir "src")])
@@ -99,7 +115,7 @@
       (is (not-any? #(str/includes? % "c.pure") found)))
     (testing "aliases, values, deref, the clock, the environment and chance are found"
       (doseq [s ["clojure.core/rand" "clojure.core/deref" "clojure.core/requiring-resolve" "clojure.java.io/file" "babashka.fs/exists?"
-                 "java.time.LocalDate/now" "java.lang.System/getenv" "java.util.UUID/randomUUID"]]
+                 "java.time.LocalDate/now" "java.lang.System/getenv" "java.util.UUID/randomUUID" "java.net.InetAddress/getByName"]]
         (is (named s) s)))
     (testing "an Effect is not checked"
       (is (not (named "c.io"))))

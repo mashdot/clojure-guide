@@ -12,6 +12,7 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.set :as set]
             [clojure.string :as str]
             [edamame.core :as e]))
@@ -22,7 +23,7 @@
   and state (atoms, volatiles, futures, promises, delays). A regular
   expression over the source text, so a local name that looks like one
   of these (a helper called `sh`) is caught too: rename it."
-  #"\bslurp\b|\bspit\b|\bio/|Files/|fs/(glob|exists|create|copy|delete|move|list-dir|read|write|modified|directory\?|regular-file\?|size|walk|file-seq)|\bshell\b|\(sh\b|\bprocess/|System/|Clock/|/now\b|currentTimeMillis|\bprintln\b|http/|hk/|curl/|getenv|(?<![\w*-])(?:clojure\.core/)?eval(?![\w*-])|\b(?:load-string|load-file|intern|alter-var-root|create-ns)\b|\(java\.util\.Date\.\)|\(Date\.\)|\brand(?:-int|-nth)?(?![\w-])|random-uuid|randomUUID|SecureRandom|Thread/|\((?:atom|volatile!|future|promise|delay|force|deref)(?![\w*-])")
+  #"\bslurp\b|\bspit\b|\bio/|Files/|fs/(glob|exists|create|copy|delete|move|list-dir|read|write|modified|directory\?|regular-file\?|size|walk|file-seq)|\bshell\b|\(sh\b|\bprocess/|System/|Clock/|/now\b|currentTimeMillis|\bprintln\b|http/|hk/|curl/|getenv|(?<![\w*-])(?:clojure\.core/)?eval(?![\w*-])|\b(?:load-string|load-file|intern|alter-var-root|create-ns)\b|\(java\.util\.Date\.\)|\(Date\.\)|\brand(?:-int|-nth)?(?![\w-])|random-uuid|randomUUID|SecureRandom|Thread/|InetAddress/get(?:ByName|AllByName|LocalHost)\b|\((?:atom|volatile!|future|promise|delay|force|deref)(?![\w*-])")
 
 (def key-values
   "Values of secrets in common formats: Stripe secret, restricted and
@@ -64,7 +65,9 @@
 (def effect-methods
   "Static methods a Decision may not call, as [class method]; a nil class
   is any class (every `now`, from java.time and elsewhere, reads the clock)."
-  #{[nil "now"] ["java.util.UUID" "randomUUID"] ["java.lang.Math" "random"]})
+  #{[nil "now"] ["java.util.UUID" "randomUUID"] ["java.lang.Math" "random"]
+    ;; each may ask the network for a name; ofLiteral reads an address and never does
+    ["java.net.InetAddress" "getByName"] ["java.net.InetAddress" "getAllByName"] ["java.net.InetAddress" "getLocalHost"]})
 
 ;; ---------------------------------------------------------------------------
 ;; Reading
@@ -77,6 +80,20 @@
        (mapcat #(fs/glob % "**.{clj,cljc,cljs}"))
        (map str)
        sort))
+
+(defn- text-files
+  "Every text file in `paths`, each a folder or a file by itself: what is
+  not there, a hidden file or folder, and a file with a zero byte near
+  its start (a picture, a font) are passed over."
+  [paths]
+  (let [text? (fn [f] (with-open [in (io/input-stream (str f))]
+                        (not-any? zero? (.readNBytes in 8000))))]
+    (->> paths
+         (filter fs/exists?)
+         (mapcat #(if (fs/directory? %) (fs/glob % "**") [%]))
+         (filter #(and (fs/regular-file? %) (text? %)))
+         (map str)
+         sort)))
 
 (defn- forms
   "Every top-level form in `file`, read as data and never evaluated. A
@@ -200,11 +217,13 @@
         (str (where u) ": Decision " ns " uses " (:class u) (some->> (:method-name u) (str "/"))))))))
 
 (defn key-holders
-  "Files under `dirs` that hold what looks like a secret's value. `extra`
-  is a list of patterns for the project's own services."
-  ([dirs] (key-holders dirs []))
-  ([dirs extra]
-   (for [f (files dirs)
+  "Text files of any kind in `paths`, folders or single files, that hold
+  what looks like a secret's value: name the config, the docs and the
+  deploy files too, where a key is likeliest to be pasted. `extra` is a
+  list of patterns for the project's own services."
+  ([paths] (key-holders paths []))
+  ([paths extra]
+   (for [f (text-files paths)
          :let [text (slurp f)]
          :when (some #(re-find % text) (cons key-values extra))]
      (str f ": holds what looks like a key; name it, never hold its value"))))

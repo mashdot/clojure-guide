@@ -49,7 +49,7 @@ and point an existing one at it.
 | `(impure-decisions dirs)` | a Decision that requires an Effect, or touches the disk, network, environment, clock, chance or state |
 | `(effect-calls dirs)`, `(effect-calls dirs extra-vars)` | the same as `impure-decisions`, as clj-kondo resolves each call: through aliases, `rand` passed as a value, `@x`, `LocalDate/now` but not `LocalDate/parse`; a local named `sh` passes |
 | `(impure-files dirs)` | the same for files pure by contract that have no `ns` (a site's layouts) |
-| `(key-holders dirs)`, `(key-holders dirs extra-patterns)` | a secret's value in a file (Stripe, Resend, AWS, GitHub, Slack, PEM, and the project's own formats) |
+| `(key-holders paths)`, `(key-holders paths extra-patterns)` | a secret's value in a text file of any kind, in a folder or named by itself, so the config and deploy files too (Stripe, Resend, AWS, GitHub, Slack, PEM, and the project's own formats) |
 | `(swallowed-messages dirs)` | `(is (= a b "message"))`: the message closed inside `=` |
 
 There are two purity checks, and a project runs both. `impure-decisions`

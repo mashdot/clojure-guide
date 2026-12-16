@@ -21,8 +21,8 @@
   (is (empty? (rules/effect-calls ["src"]))))
 
 (deftest no-file-holds-a-key-value
-  ;; add patterns for the project's own services as the second argument
-  (is (empty? (rules/key-holders ["src" "test"]))))
+  ;; folders and single files; add patterns for the project's own services as the second argument
+  (is (empty? (rules/key-holders ["src" "test" "docs" "README.md" "AGENTS.md" "bb.edn" "deps.edn"]))))
 
 (deftest no-assertion-message-is-swallowed
   (is (empty? (rules/swallowed-messages ["test"]))))
