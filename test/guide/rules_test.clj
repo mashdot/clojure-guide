@@ -57,6 +57,13 @@
     (testing "a message swallowed by ="
       (is (= 1 (count (rules/swallowed-messages [(in dir "test")])))))))
 
+(deftest tagged-literals-are-read
+  (let [dir (project
+             {"src/d/page.cljs"      "(ns d.page \"Effect: the browser.\")\n(defn f [] (g #js {:a #js [1]} #inst \"2020-01-01\" #my/tag x))\n"
+              "test/d/page_test.cljs" "(ns d.page-test (:require [cljs.test :refer [is]]))\n(is (= #js {} (f) \"a message\"))\n"})]
+    (is (empty? (rules/unmarked [(in dir "src")])))
+    (is (= 1 (count (rules/swallowed-messages [(in dir "test")]))))))
+
 (deftest the-effect-pattern-sees-the-world
   (doseq [bad ["(slurp f)" "(spit f x)" "(fs/exists? p)" "(shell \"ls\")" "(sh \"ls\")" "(System/getenv \"A\")"
                "(http/get u)" "(java.time.Instant/now)" "(println x)" "(eval x)" "(map eval xs)" "#'eval"

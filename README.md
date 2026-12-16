@@ -63,7 +63,7 @@ so an aliased `jio/file` or a `rand` passed as a value cannot slip past.
 A project adds its own effect namespaces as the second argument, in the
 shape of `effect-vars`: `{'myproject.db :all}`.
 
-It runs on Babashka, which has its two libraries built in; `deps.edn` adds
+It runs on Babashka, which has its libraries built in; `deps.edn` adds
 them for the JVM. `bb test` runs the checks' own tests and clj-kondo.
 
 ## How this was made

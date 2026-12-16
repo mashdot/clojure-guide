@@ -79,9 +79,11 @@
        sort))
 
 (defn- forms
-  "Every top-level form in `file`, read as data and never evaluated."
+  "Every top-level form in `file`, read as data and never evaluated. A
+  tagged literal (`#js {...}`) reads as the form after its tag."
   [file]
   (e/parse-string-all (slurp file) {:all true :read-cond :allow :features #{:clj}
+                                    :readers (constantly identity)
                                     :auto-resolve (fn [a] (if (= :current a) 'user a))}))
 
 (defn- ns-form [file] (first (filter #(and (seq? %) (= 'ns (first %))) (forms file))))
