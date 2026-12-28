@@ -40,6 +40,8 @@ and point an existing one at it.
 4. **Lint.** Start from `templates/.clj-kondo/config.edn`, and make
    `clj-kondo --lint src test` clean.
 
+To hand one task to an agent, fill in `templates/task-brief.md`.
+
 ## The checks
 
 | Function | Finds |

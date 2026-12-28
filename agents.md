@@ -97,6 +97,33 @@ that way too: look before assuming, and try a change as it is made.
 - Stop any server you started when you are finished. If an eval hangs, kill
   the server and start it again.
 
+### Between edits: one namespace at a time
+
+The whole test task is for the end. While working, run the tests of the
+namespace you are changing:
+
+    # JVM, with cognitect's test-runner in the :test alias
+    clojure -M:test -n my.ns-test
+    # Babashka
+    bb -cp src:test -e "(require 'my.ns-test) (clojure.test/run-tests 'my.ns-test)"
+    # ClojureScript, with a shadow-cljs :node-test build named :test
+    npx shadow-cljs compile test && node <the build's :output-to> --test=my.ns-test
+
+The Babashka line prints failures but still exits 0: read the summary. A
+project whose commands differ gives its own in AGENTS.md.
+
+### ClojureScript
+
+- **Keep logic in `.cljc`.** Then everything above works on it from a JVM or
+  Babashka REPL, with no browser. `.cljs` is for what touches the page.
+- **Run its tests on node too** before saying it is done. Passing on the JVM
+  is not enough: numbers, regular expressions and host calls differ.
+- **Read the compiler's warnings.** `shadow-cljs compile` exits 0 with "Use
+  of undeclared Var" in its output, so a script sees success. Aim for
+  `0 warnings`.
+- What only a browser shows (focus, layout, how a gesture feels), no test
+  here covers: say it was not checked, and what the owner should try.
+
 ## 4. Layout and naming
 
 Follow the community *Clojure Style Guide* (guide.clojure.style) for
@@ -104,14 +131,34 @@ layout, naming and idioms; cljfmt (section 1) applies most of its layout.
 Where a project's own code already differs, follow the project:
 consistency within a project matters more.
 
+Where the project has a format check (`bb fmt:check`, or `cljfmt check`),
+the files you changed must pass it, as they must pass lint. Format only
+those files. Where it has none, match the code around yours.
+
 Comments say why, never what (`philosophy.md`, rule 11). Do not narrate a
 change in a comment ("now handles nil", "added for X"): that belongs in the
 commit message. Before explaining a form, try a name for it.
 
 ## 5. The shape of the code
 
-The twelve rules in `philosophy.md` say what the code should look like. Two
-are checked mechanically and worth knowing before the first edit:
+The twelve rules in `philosophy.md` say what the code should look like. In
+short (the wording there is the rule; read it before a design decision):
+
+1. Simple (not intertwined) over easy (familiar).
+2. Domain data is plain maps, vectors, sets, keywords, strings and numbers.
+3. Decisions are pure; effects are separate, and returned as data.
+4. Time is an argument.
+5. Record facts; work out current state from them.
+6. Check values at the edges, and again just before anything dangerous.
+7. One namespace per outside service.
+8. Change by adding; never change what a name others depend on means.
+9. Write the problem down, and compare two approaches, before the code.
+10. Add structure only for a real need.
+11. Code says what; comments say why.
+12. A person answers for the work.
+
+Rules 3 and 4 are checked mechanically and worth knowing before the first
+edit:
 
 - **Every namespace says what it is** in the first word of its docstring:
   `Decision:` (pure: values in, values out, no disk, network, environment,
