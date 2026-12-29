@@ -19,26 +19,40 @@ and point an existing one at it.
 
 ## Adopting it
 
-1. **Agents.** Start the project's AGENTS.md with `templates/AGENTS.md`, and
-   set the paths to where this guide is (a checkout beside the project, or
-   this repository's URL). Below it, write only what is particular to the
-   project.
+1. **Agents.** Check this guide out beside the project. Start the project's
+   AGENTS.md with `templates/AGENTS.md`; below it, write only what is
+   particular to the project. Copy `templates/CLAUDE.md` (Claude Code) and
+   `templates/opencode.json` (opencode), which load `agents.md` for the
+   agent. Claude Code asks once to approve a file outside the project. If
+   the guide is somewhere else, change the path in all three.
 2. **The philosophy note.** Copy `templates/philosophy-note.md` to the
    project's `docs/philosophy.md` and fill in each rule: how the project
    follows it, where, or why not. Keep it true as the code changes.
 3. **The rules test.** Copy `templates/test/myproject/rules_test.clj` into
-   the project's `test/`, renamed to its namespace. Add the dependency to
-   the test task only (`templates/bb.edn`), so a build or deploy never
-   needs this guide:
+   the project's `test/`, and change `myproject` to the project's name in
+   the folder and the namespace (`my-app` in a namespace is `my_app` as a
+   folder). Then one of:
+   - **Babashka:** start from `templates/bb.edn`, change `myproject` there
+     too, and run `bb test`: the tests, then the linter.
+   - **the JVM:** start from `templates/deps.edn`, and run
+     `clojure -M:test`, then `clj-kondo --lint src test`. Say so in
+     AGENTS.md, where the template names `bb test`.
+
+   Either way the guide is a dependency of the tests only, so a build or
+   deploy never needs it. Replace `<commit>` with the one to use
+   (`git ls-remote https://github.com/mashdot/clojure-guide.git HEAD`
+   prints the newest):
 
    ```clojure
    :extra-deps {io.github.mashdot/clojure-guide {:git/sha "<commit>"}}
    ```
 
-   or, with a checkout beside the project, `{:local/root "../clojure-guide"}`.
-   Mark each namespace's docstring `Decision:` or `Effect:` and run it.
-4. **Lint.** Start from `templates/.clj-kondo/config.edn`, and make
-   `clj-kondo --lint src test` clean.
+   or, to follow the checkout beside the project as it changes,
+   `{:local/root "../clojure-guide"}`. Mark each namespace's docstring
+   `Decision:` or `Effect:` and run it.
+4. **Lint.** Start from `templates/.clj-kondo/config.edn` and
+   `templates/.gitignore`, and make `clj-kondo --lint src test` clean.
+   clj-kondo must be on the PATH; the rules test uses it too.
 
 To hand one task to an agent, fill in `templates/task-brief.md`.
 

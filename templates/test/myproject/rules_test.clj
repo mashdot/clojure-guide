@@ -8,9 +8,10 @@
 (deftest every-namespace-says-what-kind-it-is
   (is (empty? (rules/unmarked ["src"]))))
 
-;; Only if the project keeps the kinds in src/decision/ and src/effect/.
-(deftest each-kind-lives-in-its-folder
-  (is (empty? (rules/misplaced "src"))))
+;; Off: only for a project that keeps the kinds in src/decision/ and
+;; src/effect/. To turn it on, delete the #_.
+#_(deftest each-kind-lives-in-its-folder
+    (is (empty? (rules/misplaced "src"))))
 
 (deftest decisions-are-pure
   (is (empty? (rules/impure-decisions ["src"]))))
