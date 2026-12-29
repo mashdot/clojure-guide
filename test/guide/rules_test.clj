@@ -122,3 +122,33 @@
     (testing "a project adds its own effect vars"
       (is (not (named "c.io/h")))
       (is (some #(str/includes? % "c.io/h") (rules/effect-calls [(in dir "src")] {'c.io :all}))))))
+
+(deftest the-browser-pattern-sees-the-page
+  (doseq [bad ["(js/fetch \"/x\")" "(.getElementById js/document \"a\")" "js/document.body" "(.setItem js/localStorage \"a\" 1)"
+               "(js/setTimeout f 10)" "(js/console.log x)" "(js/Date.)" "(new js/Date)" "(js/Date)" "(js/Date.now)" "(.now js/Date)"
+               "(js/Math.random)" "(.random js/Math)" "[js/window.innerWidth]" "(js/URL.createObjectURL b)" "(js/Promise. f)"
+               "(js/Map.)" "(js/parseIntoPage x)"]]
+    (is (re-find rules/effects-in-the-browser bad) bad))
+  (doseq [fine ["(js/parseInt s 10)" "(js/isFinite n)" "(js/Math.abs n)" "js/Math.PI" "(js/Date. 0)" "(js/Date.UTC 2020 1)"
+                "(instance? js/Date x)" "(js/JSON.stringify x)" "(js/Error. \"no\")" "(js/encodeURIComponent s)" "js/undefined"
+                "(js/URL. s)" "{:src \"/js/app.js\"}" "{:src \"js/app.js\"}" "#js {:a 1}" "(cljs/thing)"]]
+    (is (not (re-find rules/effects-in-the-browser fine)) fine)))
+
+(deftest browser-effects-are-found-in-clojurescript
+  (let [dir   (project
+               {"src/e/pure.cljs"   "(ns e.pure \"Decision: numbers.\")\n(defn f [s] (js/parseInt s 10))\n"
+                "src/e/page.cljs"   "(ns e.page \"Decision: not really.\")\n(defn f [] (.-title js/document))\n"
+                "src/e/both.cljc"   "(ns e.both \"Decision: not really.\")\n(defn f [] #?(:clj 1 :cljs (js/fetch \"/x\")))\n"
+                "src/e/macros.clj"  "(ns e.macros \"Decision: writes code for the browser.\")\n(defn f [] '(js/fetch 1))\n"
+                "src/e/core.cljs"   "(ns e.core \"Effect: the page.\")\n(defn f [] (js/fetch \"/x\"))\n"
+                "src/e/sneaky.cljs" "(ns e.sneaky \"Decision: state in disguise.\")\n(defn f [x] (let [r rand] (r) @x))\n"})
+        src   [(in dir "src")]
+        names (fn [found] (set (map #(str (fs/file-name (first (str/split % #":")))) found)))]
+    (is (= #{"page.cljs" "both.cljc" "sneaky.cljs"} (names (rules/impure-decisions src)))
+        "a .clj file cannot touch the page, and an Effect may")
+    (is (some #(str/includes? % "js/document") (rules/impure-decisions src)) "the report names what it found")
+    (is (= #{"page.cljs" "both.cljc" "sneaky.cljs" "core.cljs"} (names (rules/impure-files src)))
+        "impure-files looks at every file, whatever its kind")
+    (let [found (rules/effect-calls src)]
+      (doseq [s ["core/rand" "core/deref"]]
+        (is (some #(and (str/includes? % "sneaky.cljs") (str/includes? % s)) found) s)))))

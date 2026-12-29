@@ -25,6 +25,13 @@
   of these (a helper called `sh`) is caught too: rename it."
   #"\bslurp\b|\bspit\b|\bio/|Files/|fs/(glob|exists|create|copy|delete|move|list-dir|read|write|modified|directory\?|regular-file\?|size|walk|file-seq)|\bshell\b|\(sh\b|\bprocess/|System/|Clock/|/now\b|currentTimeMillis|\bprintln\b|http/|hk/|curl/|getenv|(?<![\w*-])(?:clojure\.core/)?eval(?![\w*-])|\b(?:load-string|load-file|intern|alter-var-root|create-ns)\b|\(java\.util\.Date\.\)|\(Date\.\)|\brand(?:-int|-nth)?(?![\w-])|random-uuid|randomUUID|SecureRandom|Thread/|InetAddress/get(?:ByName|AllByName|LocalHost)\b|\((?:atom|volatile!|future|promise|delay|force|deref)(?![\w*-])")
 
+(def effects-in-the-browser
+  "What a ClojureScript Decision may not contain: any `js/` name except
+  the few listed here that only compute. The list is of what is pure, so a
+  browser feature nobody thought of is caught. `js/Date` may be built from
+  a value or parsed; with no argument it reads the clock."
+  #"(?<![^\s(\[{,'`@~])js/(?!(?:parseInt|parseFloat|isNaN|isFinite|NaN|Infinity|undefined|encodeURI|decodeURI|encodeURIComponent|decodeURIComponent)(?![\w.$-])|(?:Number|String|Boolean|BigInt|Symbol|Object|Array|JSON|RegExp|Error|TypeError|RangeError|Math(?!\.random)|URL(?!\.(?:create|revoke)ObjectURL)|URLSearchParams)(?![\w$-])|Date(?:\.UTC|\.parse|\.(?=\s))?(?![\w.$-]))[\w.$-]+|\((?:new\s+)?js/Date\)|\(\.now\s+js/Date\b|\(\.random\s+js/Math\b")
+
 (def key-values
   "Values of secrets in common formats: Stripe secret, restricted and
   webhook keys, Resend, AWS access keys, GitHub tokens, Slack tokens and
@@ -140,6 +147,15 @@
         :when (and kind (not= (str/lower-case kind) folder))]
     (str file ": a " kind " is not under " root "/" (str/lower-case kind) "/")))
 
+(defn- touches-the-world
+  "The first effect the text of `file` shows, or nil. Only .cljs and .cljc
+  are read for the browser's: `js/` means nothing in .clj."
+  [file]
+  (let [text (slurp file)
+        hit  (or (re-find effects-on-the-world text)
+                 (when-not (str/ends-with? file ".clj") (re-find effects-in-the-browser text)))]
+    (if (string? hit) hit (first hit))))
+
 (defn impure-decisions
   "Decisions under `dirs` that require an Effect or touch the world."
   [dirs]
@@ -153,19 +169,23 @@
        (str file ": Decision " ns " requires Effect " (str/join ", " (sort reached))))
      (for [{:keys [file ns kind]} nss
            :when (= "Decision" kind)
-           :let [hit (re-find effects-on-the-world (slurp file))]
+           :let [hit (touches-the-world file)]
            :when hit]
-       (str file ": Decision " ns " touches the world (" (if (string? hit) hit (first hit)) ")")))))
+       (str file ": Decision " ns " touches the world (" hit ")")))))
 
 (defn impure-files
   "Files under `dirs`, namespaces or not, that touch the world: for code
   that is pure by contract without an ns, such as a site's layouts."
   [dirs]
-  (for [f (files dirs) :let [hit (re-find effects-on-the-world (slurp f))] :when hit]
-    (str f ": touches the world (" (if (string? hit) hit (first hit)) ")")))
+  (for [f (files dirs) :let [hit (touches-the-world f)] :when hit]
+    (str f ": touches the world (" hit ")")))
 
-(defn- effect-var? [vars {:keys [to name]}]
-  (let [rule (get vars to)]
+(defn- effect-var?
+  "ClojureScript's own namespaces are judged as Clojure's: clj-kondo calls
+  them cljs.core, cljs.pprint and so on."
+  [vars {:keys [to name]}]
+  (let [rule (or (get vars to)
+                 (get vars (symbol (str/replace-first (str to) #"^cljs\." "clojure."))))]
     (cond (= :all rule)  true
           (set? rule)    (contains? rule name)
           (map? rule)    (not (contains? (:all-but rule) name))
@@ -197,7 +217,8 @@
   jio])`), sees `rand` passed as a value and `@x` as deref, tells
   `LocalDate/now` from `LocalDate/parse`, and ignores a local that happens
   to be called `sh`. It cannot tell `(java.util.Date.)` from
-  `(java.util.Date. 0)`: `impure-decisions` still catches that."
+  `(java.util.Date. 0)`, and does not look at `js/` names:
+  `impure-decisions` still catches both."
   ([dirs] (effect-calls dirs {}))
   ([dirs extra]
    (let [canon     #(str (fs/normalize (fs/absolutize %)))

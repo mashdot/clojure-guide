@@ -80,6 +80,13 @@ so an aliased `jio/file` or a `rand` passed as a value cannot slip past.
 A project adds its own effect namespaces as the second argument, in the
 shape of `effect-vars`: `{'myproject.db :all}`.
 
+In `.cljs` and `.cljc` files, `impure-decisions` and `impure-files` also
+catch the browser (`effects-in-the-browser`): any `js/` name except those
+that only compute, such as `js/parseInt` and `js/Math.abs`. Neither purity
+check sees inside a JavaScript library (`["react" :as react]`), or knows
+that a value passed in is part of the page (`(.focus el)`): that is for the
+reader.
+
 It runs on Babashka, which has its libraries built in; `deps.edn` adds
 them for the JVM. `bb test` runs the checks' own tests and clj-kondo.
 
