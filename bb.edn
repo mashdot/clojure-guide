@@ -1,11 +1,15 @@
-;; clojure-guide: the guide's own checks. bb test runs their tests, then the linter.
+;; clojure-guide's tasks: bb test checks the guide itself; bb setup starts a project from it.
 {:paths ["src"]
  :tasks
- {test {:doc         "The checks' tests, then clj-kondo. Exits with an error if either fails."
+ {setup {:doc      "Start a project from the templates: bb setup ../my-app [--jvm] [--name my-ns]"
+         :requires ([guide.setup])
+         :task     (apply guide.setup/-main *command-line-args*)}
+  test {:doc         "The guide's tests, then clj-kondo. Exits with an error if either fails."
         :extra-paths ["test"]
         :requires    ([babashka.process :refer [shell]]
                       [clojure.test :as t]
-                      [guide.rules-test])
-        :task        (let [{:keys [fail error]} (t/run-tests 'guide.rules-test)]
+                      [guide.rules-test]
+                      [guide.setup-test])
+        :task        (let [{:keys [fail error]} (t/run-tests 'guide.rules-test 'guide.setup-test)]
                        (when (pos? (+ fail error)) (System/exit 1))
                        (shell "clj-kondo --lint src test"))}}}

@@ -1,5 +1,6 @@
 ;; A starting bb.edn. The guide is a dependency of the test task only, so
-;; nothing else (a build, a deploy) needs it.
+;; nothing else (a build, a deploy) needs it. A new test namespace runs only
+;; once it is named here twice: in :requires and in run-tests.
 {:paths ["src"]
  :tasks
  {test {:doc         "Every test, then the linter. Exits with an error if either fails."

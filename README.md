@@ -19,12 +19,30 @@ and point an existing one at it.
 
 ## Adopting it
 
-1. **Agents.** Check this guide out beside the project. Start the project's
-   AGENTS.md with `templates/AGENTS.md`; below it, write only what is
-   particular to the project. Copy `templates/CLAUDE.md` (Claude Code) and
-   `templates/opencode.json` (opencode), which load `agents.md` for the
-   agent. Claude Code asks once to approve a file outside the project. If
-   the guide is somewhere else, change the path in all three.
+Check this guide out beside the project, and in the guide's folder run
+(Babashka and clj-kondo must be installed):
+
+    bb setup ../my-app                # tests run on Babashka
+    bb setup ../my-app --jvm          # tests run on the JVM
+    bb setup ../my-app --name shop    # the namespace is not the folder's name
+
+It makes the folder if there is none, writes the files below with the
+project's name, the guide's path and its newest pushed commit filled in, and
+says what to do next. It never changes a file that is already there: it
+lists those, for you to copy in what you want.
+
+In an existing project the rules test names every namespace not yet marked.
+To go a step at a time, give the checks in `rules_test.clj` only the folders
+you have done, and widen them as you go.
+
+What it sets up, or what to do by hand:
+
+1. **Agents.** Start the project's AGENTS.md with `templates/AGENTS.md`;
+   below it, write only what is particular to the project. Copy
+   `templates/CLAUDE.md` (Claude Code) and `templates/opencode.json`
+   (opencode), which load `agents.md` for the agent. Claude Code asks once
+   to approve a file outside the project. If the guide is somewhere else,
+   change the path in all three.
 2. **The philosophy note.** Copy `templates/philosophy-note.md` to the
    project's `docs/philosophy.md` and fill in each rule: how the project
    follows it, where, or why not. Keep it true as the code changes.
@@ -88,7 +106,7 @@ that a value passed in is part of the page (`(.focus el)`): that is for the
 reader.
 
 It runs on Babashka, which has its libraries built in; `deps.edn` adds
-them for the JVM. `bb test` runs the checks' own tests and clj-kondo.
+them for the JVM. `bb test` runs the guide's own tests and clj-kondo.
 
 ## How this was made
 

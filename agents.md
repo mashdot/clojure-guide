@@ -213,6 +213,11 @@ project's AGENTS.md sets its own way of working together, follow that.
 
       git worktree add ../myproject-<task> -b <task>
 
+  If your tool puts worktrees inside the project (Claude Code uses
+  `.claude/worktrees/`), link the guide in beside them, once:
+
+      ln -s ../../../clojure-guide .claude/worktrees/clojure-guide
+
   Files git ignores (`.env`, `node_modules`) are not in it. Ask before
   copying a secret. An agent that only reads needs no worktree.
 - **One REPL each**, started in that worktree, on its own port (section 3).
