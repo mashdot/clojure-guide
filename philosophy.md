@@ -44,7 +44,8 @@ If you read nothing else, adopt these. Each is argued below.
 
 1. Pick **simple** (not intertwined) over **easy** (familiar, at hand) when
    they conflict. Judge a tool by the running system it produces, not by how
-   pleasant it is to type.
+   pleasant it is to type. Where a real constraint forces the easy way, write
+   down the constraint and what would make you come back.
 2. **Data first.** Domain information is plain maps, vectors, sets, keywords,
    strings and numbers. No records or classes for domain data.
 3. **Decisions are pure; effects are separate.** A function that decides takes
@@ -696,6 +697,54 @@ Rich Hickey, Clojure/Conj 2023.
 
 ---
 
+## 14. *Simplicity Ain't Free*
+Aaron Brooks, Clojure/Conj 2026.
+
+### The argument
+
+- Simplicity is among the best tools in software, but "it's a tool. It comes
+  with trade-offs". Treated as always right, it turns into dogma. Over years
+  of Clojure projects he saw messy ones succeed and tidy ones fail.
+- **What it costs.** Finding the simple parts takes time, skill and attention,
+  and building up from them delays the first useful result. More parts are
+  also more to keep in mind each time they are put together. An *ease
+  interface* over them helps; keep it in its own namespace, and know that
+  whatever is built on it is built on something tangled.
+- **Constraints decide.** From Goldratt's theory of constraints: one bottleneck
+  limits the whole system, and work anywhere else does not speed it up. Know
+  what yours is (money, time, people, slow feedback) before choosing where to
+  simplify.
+- **Where not to spend it:** throwaway code; code nobody will touch again
+  ("Complected code runs just as well as simple code. It's just harder to
+  change"); an emergency, usually; a problem you are not yet sure is the right
+  one, where something rough that tests the idea is worth more.
+- **Where it pays:** code that changes often; interfaces and stored data, where
+  breakage is bad; what other people build on; fragile parts, and those the
+  business depends on; a problem you are close to and still circling.
+- **The choice is not made once.** Some calls will be wrong, and "right choices
+  become wrong choices later" as constraints change. When something changes (the
+  team, the market, the size of the system), look at the trade-offs again.
+- **Repair is possible.** Rewrite while the system is small. Once it is not, put
+  a new interface in front of the old one and move traffic across bit by bit,
+  or rebuild one painful part at a time out of simple ones.
+- AI makes rough trials and refactoring cheaper. It is "not a great
+  decomplexer, but it can be a good thinking partner", and it knows only what
+  it is told of your constraints. The judgement stays with a person (rule 12).
+- So where does simplicity apply? "Everywhere that your constraints allow."
+
+### In practice
+
+- Before untangling code that works, say what it will make easier to change,
+  and whether that change is coming. If neither has an answer, leave it.
+- Never take the easy way on a published name or a stored fact: those are the
+  hardest to repair (rule 8).
+- When you take the easy way on purpose, write down the constraint that forced
+  it and what would make you come back. Without that it is only a mess.
+- Keep the easy way behind one namespace, so that it can be replaced.
+- Replace a tangled part in steps that each leave the system working.
+
+---
+
 ## Comments and docstrings
 
 Not a talk: the rule the community *Clojure Style Guide* states, with Martin
@@ -835,7 +884,8 @@ Yet?* The rest as the work reaches them: *Spec-ulation* and *Maybe Not* before
 you store a fact type or publish a name others depend on, *Components* before
 wiring grows, *Turning the Database Inside-Out* and *Deconstructing the
 Database* before a new read model, *Hammock Driven Development* and *Design in
-Practice* before any large decision.
+Practice* before any large decision, *Simplicity Ain't Free* before untangling
+code that already works.
 
 ## Where the talks do not fit
 
@@ -918,6 +968,8 @@ Guide* (guide.clojure.style); this document is about how it is shaped.
 - Rich Hickey, *Design in Practice*, Clojure/Conj 2023
   (slides: download.clojure.org/presentations/DesignInPractice.pdf).
 - Rich Hickey, *In Context*, Clojure/Conj 2026.
+- Aaron Brooks, *Simplicity Ain't Free*, Clojure/Conj 2026 (ClojureTV,
+  youtu.be/o2pdLLSnHfU).
 - Gary Bernhardt, *Boundaries*, SCNA 2012
   (destroyallsoftware.com/talks/boundaries).
 - Martin Kleppmann, *Turning the Database Inside-Out with Apache Samza*, Strange

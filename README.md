@@ -5,9 +5,9 @@ that help build them. It is project-neutral: start a new project from it,
 and point an existing one at it.
 
 - **`philosophy.md`**: the talks behind a simple, data-oriented way of
-  building Clojure systems (Hickey, Bernhardt, Kleppmann, Sierra), what each
-  asks of a codebase, and twelve rules drawn from them. Read it before a design
-  decision.
+  building Clojure systems (Hickey, Bernhardt, Kleppmann, Sierra, Brooks), what
+  each asks of a codebase, and twelve rules drawn from them. Read it before a
+  design decision.
 - **`agents.md`**: how a coding agent edits Clojure reliably. Lint clean
   after every edit; repair a broken delimiter with a tool, never by hand;
   check assumptions in the running REPL; write to nobody unasked. Read it
