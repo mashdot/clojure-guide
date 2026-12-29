@@ -10,6 +10,11 @@
 **You may:** <edit these files | read only, answer in the reply>. Do not
 commit, and do not change anything outside this task.
 
+<!-- Only when other agents work at the same time (clojure-guide/agents.md,
+     section 7); otherwise delete this part. -->
+**Work in:** `<worktree>`, with your own REPL. **Others are changing:**
+`<files>`. Leave those alone.
+
 ## The problem
 
 <!-- Who needs this, and what they cannot do today. Not the fix. -->

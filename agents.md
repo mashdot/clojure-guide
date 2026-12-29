@@ -70,13 +70,17 @@ Clojure is developed inside the running program, and an agent should work
 that way too: look before assuming, and try a change as it is made.
 `clj-nrepl-eval` sends code to a running nREPL:
 
-    bb nrepl-server 7888 &          # Babashka nREPL, for bb-compatible code
+    bb nrepl-server 0 &             # Babashka nREPL, for bb-compatible code
     # or a JVM nREPL from the project's own alias, such as clojure -M:nrepl
-    bb -Sdeps "$CLJ_EVAL" -m clojure-mcp-light.nrepl-eval -p 7888 <<'CLJ'
+    bb -Sdeps "$CLJ_EVAL" -m clojure-mcp-light.nrepl-eval -p <port> <<'CLJ'
     (require '[some.ns :as s] :reload)
     (s/f 1)
     CLJ
 
+- **Know whose REPL it is.** Port 0 picks a free port and prints it; use
+  that number. A port someone else is using belongs to another program, and
+  code sent there runs against their files. `(System/getProperty "user.dir")`
+  says which folder a REPL was started in.
 - **Use it to find out.** Call the function with a real input before
   changing it. Inspect the value a step actually returns; do not guess its
   shape from the source. Reproduce a bug before fixing it, and run the same
@@ -94,8 +98,8 @@ that way too: look before assuming, and try a change as it is made.
 - What the REPL showed is evidence, not the verdict: the project's test and
   lint tasks decide whether a change is done. A check worth keeping becomes
   a test.
-- Stop any server you started when you are finished. If an eval hangs, kill
-  the server and start it again.
+- Stop any server you started when you are finished, and no other. If an
+  eval hangs, kill your server and start it again.
 
 ### Between edits: one namespace at a time
 
@@ -192,3 +196,33 @@ work (`philosophy.md`, rule 12 and "The people who make things").
   for them. Tell the owner what you found instead.
 - **Mark the work.** A commit made with an agent says so, with a
   `Co-Authored-By` trailer or the project's own convention.
+
+## 7. Working alongside other agents
+
+For when more than one agent changes a project at the same time. Where the
+project's AGENTS.md sets its own way of working together, follow that.
+
+- **Split only what is independent.** If two tasks meet at a function or a
+  map, settle its name and shape first and write it in both briefs. If that
+  cannot be settled yet, it is one task.
+- **One coordinator**, a person or an agent, writes the briefs
+  (`templates/task-brief.md`), combines the work and reports to the owner.
+  Design decisions are still the owner's (section 6).
+- **One worktree each**, beside the project and not inside it, so that
+  `../clojure-guide` still leads here:
+
+      git worktree add ../myproject-<task> -b <task>
+
+  Files git ignores (`.env`, `node_modules`) are not in it. Ask before
+  copying a secret. An agent that only reads needs no worktree.
+- **One REPL each**, started in that worktree, on its own port (section 3).
+- **One owner for each file.** No file is in two briefs. Files that everyone
+  needs (`deps.edn`, `bb.edn`, a shared schema, AGENTS.md) are the
+  coordinator's: ask for the change, do not make it.
+- **Leave alone what is not yours.** A change, branch or server you did not
+  make belongs to someone. Never undo, tidy or stop it; say what you found.
+- **Combine one branch at a time**, and run the project's whole test task and
+  linter after each. Two branches can each pass and fail together.
+- **Someone else reviews.** The agent that wrote a change does not approve
+  it. The reviewer runs the work: a report that says "tests pass" is a claim
+  until someone has seen them pass.

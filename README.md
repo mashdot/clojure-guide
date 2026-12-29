@@ -54,7 +54,8 @@ and point an existing one at it.
    `templates/.gitignore`, and make `clj-kondo --lint src test` clean.
    clj-kondo must be on the PATH; the rules test uses it too.
 
-To hand one task to an agent, fill in `templates/task-brief.md`.
+To hand one task to an agent, fill in `templates/task-brief.md`. For several
+agents at once, see `agents.md`, section 7, and give each its own brief.
 
 ## The checks
 
